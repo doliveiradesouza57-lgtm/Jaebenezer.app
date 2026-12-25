@@ -71,6 +71,7 @@ class FreightPricingCalculatorTest {
   fun whatsappMessageIncludesAllKeyFields() {
     val state = FreightQuoteState(
       cargoDescription = "Geladeira e 4 caixas",
+      cargoPhotoUris = listOf("content://photo/1", "content://photo/2", "content://photo/3"),
       selectedHandlingTags = setOf("Item frágil", "Não virar"),
       pickupAddress = "Rua A, 10 - São Paulo",
       deliveryAddress = "Rua B, 200 - São Paulo",
@@ -84,6 +85,7 @@ class FreightPricingCalculatorTest {
 
     val message = WhatsAppMessageFormatter.format(state)
     assertTrue(message.contains("Geladeira e 4 caixas"))
+    assertTrue(message.contains("3 fotos"))
     assertTrue(message.contains("Item frágil"))
     assertTrue(message.contains("Rua A, 10"))
     assertTrue(message.contains("Maria Souza"))

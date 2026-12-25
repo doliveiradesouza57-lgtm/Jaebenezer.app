@@ -9,23 +9,29 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -58,11 +64,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.config.JaebenezerDefaults
 import com.example.domain.FreightQuoteState
+import com.example.ui.FreightQuoteViewModel
 import com.example.ui.theme.AmberAccent
 import com.example.ui.theme.NavyDeep
 import com.example.util.MediaAndShareHelper
@@ -72,27 +81,41 @@ import com.example.util.MediaAndShareHelper
 fun CargoStepSection(
   state: FreightQuoteState,
   onDescriptionChange: (String) -> Unit,
-  onPhotoSelected: (String?) -> Unit,
+  onPhotosAdded: (List<String>) -> Unit,
+  onPhotoRemoved: (String) -> Unit,
   onToggleTag: (String) -> Unit,
   onHandlingNotesChange: (String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val context = LocalContext.current
+  val maxPhotos = FreightQuoteViewModel.MAX_CARGO_PHOTOS
+  val canAddMore = state.cargoPhotoUris.size < maxPhotos
+
   var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+  var previewPhotoUri by remember { mutableStateOf<String?>(null) }
 
   val galleryLauncher = rememberLauncherForActivityResult(
-    contract = ActivityResultContracts.PickVisualMedia(),
-  ) { uri ->
-    if (uri != null) {
-      onPhotoSelected(uri.toString())
+    contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = maxPhotos),
+  ) { uris ->
+    if (uris.isNotEmpty()) {
+      val remaining = maxPhotos - state.cargoPhotoUris.size
+      if (uris.size > remaining) {
+        Toast.makeText(
+          context,
+          "Limite de $maxPhotos fotos. Adicionamos as primeiras $remaining.",
+          Toast.LENGTH_LONG,
+        ).show()
+      }
+      onPhotosAdded(uris.map { it.toString() })
     }
   }
 
   val cameraLauncher = rememberLauncherForActivityResult(
     contract = ActivityResultContracts.TakePicture(),
   ) { success ->
-    if (success && pendingCameraUri != null) {
-      onPhotoSelected(pendingCameraUri.toString())
+    val captured = pendingCameraUri
+    if (success && captured != null) {
+      onPhotosAdded(listOf(captured.toString()))
     }
   }
 
@@ -106,13 +129,17 @@ fun CargoStepSection(
     } else {
       Toast.makeText(
         context,
-        "Permissão de câmera negada. Você ainda pode escolher uma foto pela Galeria.",
+        "Permissão de câmera negada. Você ainda pode escolher fotos pela Galeria.",
         Toast.LENGTH_LONG,
       ).show()
     }
   }
 
   fun launchCamera() {
+    if (!canAddMore) {
+      Toast.makeText(context, "Limite máximo de $maxPhotos fotos atingido.", Toast.LENGTH_SHORT).show()
+      return
+    }
     val hasPermission = ContextCompat.checkSelfPermission(
       context,
       Manifest.permission.CAMERA,
@@ -151,13 +178,40 @@ fun CargoStepSection(
 
       Spacer(modifier = Modifier.height(14.dp))
 
-      // Photo Preview / Upload Block
-      Text(
-        text = "Foto da carga (opcional)",
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurface,
-      )
-      Spacer(modifier = Modifier.height(6.dp))
+      // Photo Preview / Multi-Upload Block
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          text = "Fotos da carga (opcional)",
+          style = MaterialTheme.typography.titleSmall,
+          color = MaterialTheme.colorScheme.onSurface,
+        )
+        Surface(
+          shape = RoundedCornerShape(999.dp),
+          color = if (state.cargoPhotoUris.isNotEmpty()) {
+            MaterialTheme.colorScheme.secondaryContainer
+          } else {
+            MaterialTheme.colorScheme.surfaceVariant
+          },
+        ) {
+          Text(
+            text = "${state.cargoPhotoUris.size}/$maxPhotos fotos",
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = if (state.cargoPhotoUris.isNotEmpty()) {
+              MaterialTheme.colorScheme.onSecondaryContainer
+            } else {
+              MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier
+              .padding(horizontal = 10.dp, vertical = 4.dp)
+              .testTag("cargo_photo_counter"),
+          )
+        }
+      }
+      Spacer(modifier = Modifier.height(8.dp))
 
       val cargoPlaceholder = if (LocalInspectionMode.current) {
         painterResource(R.drawable.img_cargo_boxes)
@@ -165,64 +219,95 @@ fun CargoStepSection(
         null
       }
 
-      if (state.cargoPhotoUri != null) {
-        Box(
+      if (state.cargoPhotoUris.isNotEmpty()) {
+        LazyRow(
           modifier = Modifier
             .fillMaxWidth()
-            .height(210.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .testTag("cargo_photos_list"),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          contentPadding = PaddingValues(vertical = 2.dp),
         ) {
-          AsyncImage(
-            model = state.cargoPhotoUri,
-            contentDescription = stringResource(R.string.cd_cargo_preview),
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(210.dp),
-          )
-          Surface(
-            shape = RoundedCornerShape(999.dp),
-            color = NavyDeep.copy(alpha = 0.82f),
-            modifier = Modifier
-              .align(Alignment.BottomStart)
-              .padding(12.dp),
-          ) {
-            Row(
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(6.dp),
+          itemsIndexed(
+            items = state.cargoPhotoUris,
+            key = { _, uri -> uri },
+          ) { index, uri ->
+            Box(
+              modifier = Modifier
+                .size(144.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clickable { previewPhotoUri = uri }
+                .testTag("cargo_photo_item_$index"),
             ) {
-              Icon(
-                imageVector = Icons.Filled.Check,
-                contentDescription = null,
-                tint = AmberAccent,
-                modifier = Modifier.size(14.dp),
+              AsyncImage(
+                model = uri,
+                contentDescription = "${stringResource(R.string.cd_cargo_preview)} ${index + 1}",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
               )
-              Text(
-                text = "Foto anexada ao pedido",
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.White,
-              )
+
+              // Number badge
+              Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = NavyDeep.copy(alpha = 0.84f),
+                modifier = Modifier
+                  .align(Alignment.BottomStart)
+                  .padding(8.dp),
+              ) {
+                Row(
+                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                  Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = AmberAccent,
+                    modifier = Modifier.size(12.dp),
+                  )
+                  Text(
+                    text = "Foto ${index + 1}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
+                  )
+                }
+              }
+
+              // Remove button with full 48dp accessible touch target
+              IconButton(
+                onClick = { onPhotoRemoved(uri) },
+                modifier = Modifier
+                  .align(Alignment.TopEnd)
+                  .testTag("remove_photo_button_$index"),
+              ) {
+                Box(
+                  modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.65f)),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.action_remove_photo),
+                    tint = Color.White,
+                    modifier = Modifier.size(17.dp),
+                  )
+                }
+              }
             }
           }
-          IconButton(
-            onClick = { onPhotoSelected(null) },
-            modifier = Modifier
-              .align(Alignment.TopEnd)
-              .padding(8.dp)
-              .clip(CircleShape)
-              .background(Color.Black.copy(alpha = 0.6f))
-              .testTag("remove_photo_button"),
-          ) {
-            Icon(
-              imageVector = Icons.Filled.Delete,
-              contentDescription = stringResource(R.string.action_remove_photo),
-              tint = Color.White,
-              modifier = Modifier.size(20.dp),
-            )
-          }
         }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+          text = if (canAddMore) {
+            "Toque em uma foto para ampliar ou adicione mais itens abaixo."
+          } else {
+            "Limite máximo de $maxPhotos fotos atingido. Remova uma para trocar."
+          },
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
       } else {
         Surface(
           shape = RoundedCornerShape(16.dp),
@@ -249,13 +334,13 @@ fun CargoStepSection(
             )
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "Adicione uma foto dos itens",
+                text = "Adicione uma ou mais fotos",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
               )
               Spacer(modifier = Modifier.height(2.dp))
               Text(
-                text = "Facilita confirmar o tamanho ideal do veículo e agiliza seu orçamento.",
+                text = "Você pode enviar até $maxPhotos fotos dos itens para agilizar a avaliação do veículo.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
@@ -272,10 +357,15 @@ fun CargoStepSection(
       ) {
         OutlinedButton(
           onClick = {
-            galleryLauncher.launch(
-              PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            )
+            if (canAddMore) {
+              galleryLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+              )
+            } else {
+              Toast.makeText(context, "Limite máximo de $maxPhotos fotos atingido.", Toast.LENGTH_SHORT).show()
+            }
           },
+          enabled = canAddMore,
           shape = RoundedCornerShape(12.dp),
           modifier = Modifier
             .weight(1f)
@@ -288,11 +378,18 @@ fun CargoStepSection(
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(6.dp))
-          Text(stringResource(R.string.action_pick_gallery))
+          Text(
+            text = if (state.cargoPhotoUris.isEmpty()) {
+              stringResource(R.string.action_pick_gallery)
+            } else {
+              stringResource(R.string.action_pick_more_gallery)
+            },
+          )
         }
 
         Button(
           onClick = { launchCamera() },
+          enabled = canAddMore,
           shape = RoundedCornerShape(12.dp),
           colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
@@ -371,6 +468,45 @@ fun CargoStepSection(
           .fillMaxWidth()
           .testTag("handling_notes_input"),
       )
+    }
+  }
+
+  // Full-screen photo preview dialog
+  previewPhotoUri?.let { uri ->
+    Dialog(
+      onDismissRequest = { previewPhotoUri = null },
+      properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .background(Color.Black.copy(alpha = 0.94f))
+          .padding(16.dp),
+      ) {
+        AsyncImage(
+          model = uri,
+          contentDescription = stringResource(R.string.cd_cargo_preview),
+          contentScale = ContentScale.Fit,
+          modifier = Modifier
+            .fillMaxSize()
+            .align(Alignment.Center),
+        )
+        IconButton(
+          onClick = { previewPhotoUri = null },
+          modifier = Modifier
+            .align(Alignment.TopEnd)
+            .padding(top = 16.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.2f)),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Close,
+            contentDescription = "Fechar visualização",
+            tint = Color.White,
+            modifier = Modifier.size(24.dp),
+          )
+        }
+      }
     }
   }
 }

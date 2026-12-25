@@ -48,25 +48,47 @@ object MediaAndShareHelper {
     }
   }
 
-  fun shareOrderWithPhoto(
+  fun shareOrderWithPhotos(
     context: Context,
-    photoUriString: String,
+    photoUriStrings: List<String>,
     message: String,
   ) {
-    val uri = Uri.parse(photoUriString)
-    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-      type = "image/*"
-      putExtra(Intent.EXTRA_STREAM, uri)
-      putExtra(Intent.EXTRA_TEXT, message)
-      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    if (photoUriStrings.isEmpty()) return
+
+    val uris = photoUriStrings.map { Uri.parse(it) }
+    val shareIntent = if (uris.size == 1) {
+      Intent(Intent.ACTION_SEND).apply {
+        type = "image/*"
+        putExtra(Intent.EXTRA_STREAM, uris.first())
+        putExtra(Intent.EXTRA_TEXT, message)
+        clipData = ClipData.newRawUri("Foto da carga", uris.first())
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      }
+    } else {
+      val clipData = ClipData.newRawUri("Fotos da carga", uris.first()).apply {
+        uris.drop(1).forEach { addItem(ClipData.Item(it)) }
+      }
+      Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+        type = "image/*"
+        putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        putExtra(Intent.EXTRA_TEXT, message)
+        this.clipData = clipData
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      }
     }
-    val chooser = Intent.createChooser(shareIntent, "Enviar pedido com foto da carga")
+
+    val title = if (uris.size == 1) {
+      "Enviar pedido com foto da carga"
+    } else {
+      "Enviar pedido com ${uris.size} fotos da carga"
+    }
+    val chooser = Intent.createChooser(shareIntent, title)
     try {
       context.startActivity(chooser)
     } catch (_: ActivityNotFoundException) {
       Toast.makeText(
         context,
-        "Nenhum aplicativo disponível para compartilhar a foto.",
+        "Nenhum aplicativo disponível para compartilhar as fotos.",
         Toast.LENGTH_SHORT,
       ).show()
     }

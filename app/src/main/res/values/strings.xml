@@ -8,11 +8,13 @@
     <string name="action_back">Voltar</string>
     <string name="action_send_whatsapp">Finalizar Pedido / Enviar pelo WhatsApp</string>
     <string name="action_share_with_photo">Enviar Foto + Resumo</string>
+    <string name="action_share_with_photos">Enviar Fotos + Resumo</string>
     <string name="action_copy_summary">Copiar mensagem</string>
     <string name="action_new_quote">Novo orçamento</string>
     <string name="action_calculate_route">Calcular rota automaticamente</string>
     <string name="action_calculating_route">Calculando distância...</string>
     <string name="action_pick_gallery">Galeria</string>
+    <string name="action_pick_more_gallery">Mais fotos</string>
     <string name="action_take_photo">Câmera</string>
     <string name="action_remove_photo">Remover foto</string>
     <string name="action_save_settings">Salvar configurações</string>

@@ -13,7 +13,12 @@ object WhatsAppMessageFormatter {
 
     sb.appendLine("📦 *DADOS DA CARGA*")
     sb.appendLine("• *Itens:* ${state.cargoDescription.trim().ifBlank { "Não informado" }}")
-    sb.appendLine("• *Foto da carga:* ${if (state.cargoPhotoUri != null) "Sim (anexarei na conversa)" else "Não anexada"}")
+    val photoSummary = when (state.cargoPhotoUris.size) {
+      0 -> "Não anexada"
+      1 -> "1 foto (anexarei na conversa)"
+      else -> "${state.cargoPhotoUris.size} fotos (anexarei na conversa)"
+    }
+    sb.appendLine("• *Fotos da carga:* $photoSummary")
     if (state.combinedHandlingNotes.isNotBlank()) {
       sb.appendLine("• *Cuidados / Avisos:* ${state.combinedHandlingNotes}")
     }

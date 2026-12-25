@@ -85,8 +85,22 @@ class FreightQuoteViewModel(application: Application) : AndroidViewModel(applica
     _uiState.update { it.copy(cargoDescription = value, validationMessage = null) }
   }
 
-  fun updateCargoPhoto(uri: String?) {
-    _uiState.update { it.copy(cargoPhotoUri = uri) }
+  fun addCargoPhotos(uris: List<String>) {
+    if (uris.isEmpty()) return
+    _uiState.update { state ->
+      val merged = (state.cargoPhotoUris + uris).distinct().take(MAX_CARGO_PHOTOS)
+      state.copy(cargoPhotoUris = merged)
+    }
+  }
+
+  fun removeCargoPhoto(uri: String) {
+    _uiState.update { state ->
+      state.copy(cargoPhotoUris = state.cargoPhotoUris.filterNot { it == uri })
+    }
+  }
+
+  companion object {
+    const val MAX_CARGO_PHOTOS = 10
   }
 
   fun toggleHandlingTag(tag: String) {

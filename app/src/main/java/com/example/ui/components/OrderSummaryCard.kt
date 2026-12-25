@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -143,23 +145,32 @@ fun OrderSummaryCard(
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         // Resumo rápido da carga
-        if (state.cargoDescription.isNotBlank() || state.cargoPhotoUri != null) {
-          Row(
+        if (state.cargoDescription.isNotBlank() || state.cargoPhotoUris.isNotEmpty()) {
+          Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            if (state.cargoPhotoUri != null) {
-              AsyncImage(
-                model = state.cargoPhotoUri,
-                contentDescription = stringResource(R.string.cd_cargo_preview),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                  .size(48.dp)
-                  .clip(RoundedCornerShape(10.dp)),
-              )
+            if (state.cargoPhotoUris.isNotEmpty()) {
+              LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+              ) {
+                itemsIndexed(
+                  items = state.cargoPhotoUris,
+                  key = { _, uri -> uri },
+                ) { index, uri ->
+                  AsyncImage(
+                    model = uri,
+                    contentDescription = "${stringResource(R.string.cd_cargo_preview)} ${index + 1}",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                      .size(56.dp)
+                      .clip(RoundedCornerShape(10.dp)),
+                  )
+                }
+              }
             }
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.fillMaxWidth()) {
               Text(
                 text = state.cargoDescription.ifBlank { "Carga sem descrição" },
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -229,7 +240,7 @@ fun OrderSummaryCard(
           emphasized = state.needsDriverHelper,
         )
 
-        if (state.cargoPhotoUri != null && showActions) {
+        if (state.cargoPhotoUris.isNotEmpty() && showActions) {
           Surface(
             shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
@@ -246,8 +257,13 @@ fun OrderSummaryCard(
                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.size(18.dp),
               )
+              val hintText = if (state.cargoPhotoUris.size == 1) {
+                "Dica: use \"Enviar Foto + Resumo\" abaixo para mandar a imagem junto com o pedido no WhatsApp."
+              } else {
+                "Dica: use \"Enviar Fotos + Resumo\" abaixo para mandar as ${state.cargoPhotoUris.size} imagens junto com o pedido."
+              }
               Text(
-                text = "Dica: use \"Enviar Foto + Resumo\" abaixo para mandar a imagem junto com o pedido no WhatsApp.",
+                text = hintText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
               )
@@ -290,12 +306,12 @@ fun OrderSummaryCard(
             )
           }
 
-          if (state.cargoPhotoUri != null) {
+          if (state.cargoPhotoUris.isNotEmpty()) {
             OutlinedButton(
               onClick = {
-                MediaAndShareHelper.shareOrderWithPhoto(
+                MediaAndShareHelper.shareOrderWithPhotos(
                   context = context,
-                  photoUriString = state.cargoPhotoUri,
+                  photoUriStrings = state.cargoPhotoUris,
                   message = formattedMessage,
                 )
               },
@@ -311,7 +327,13 @@ fun OrderSummaryCard(
                 modifier = Modifier.size(18.dp),
               )
               Spacer(modifier = Modifier.width(8.dp))
-              Text(stringResource(R.string.action_share_with_photo))
+              Text(
+                text = if (state.cargoPhotoUris.size == 1) {
+                  stringResource(R.string.action_share_with_photo)
+                } else {
+                  "Enviar ${state.cargoPhotoUris.size} Fotos + Resumo"
+                },
+              )
             }
           }
 

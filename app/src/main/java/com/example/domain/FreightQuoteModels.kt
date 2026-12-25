@@ -34,7 +34,7 @@ data class FreightQuoteState(
   val currentStep: QuoteStep = QuoteStep.CARGO,
   // 1. Dados da Carga
   val cargoDescription: String = "",
-  val cargoPhotoUri: String? = null,
+  val cargoPhotoUris: List<String> = emptyList(),
   val selectedHandlingTags: Set<String> = emptySet(),
   val handlingNotes: String = "",
   // 2. Origem, Destino e Recebimento

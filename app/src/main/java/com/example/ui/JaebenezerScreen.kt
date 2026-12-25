@@ -248,7 +248,8 @@ private fun StepContentHost(
       QuoteStep.CARGO -> CargoStepSection(
         state = state,
         onDescriptionChange = viewModel::updateCargoDescription,
-        onPhotoSelected = viewModel::updateCargoPhoto,
+        onPhotosAdded = viewModel::addCargoPhotos,
+        onPhotoRemoved = viewModel::removeCargoPhoto,
         onToggleTag = viewModel::toggleHandlingTag,
         onHandlingNotesChange = viewModel::updateHandlingNotes,
       )
