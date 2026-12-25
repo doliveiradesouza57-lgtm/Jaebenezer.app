@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">Jaebenezer</string>
+    <string name="brand_tagline">Fretes &amp; Cargas</string>
+    <string name="hero_title">Seu frete calculado em segundos</string>
+    <string name="hero_subtitle">Rápido, transparente e direto no WhatsApp da Jaebenezer.</string>
+    <string name="action_settings">Configurações da empresa</string>
+    <string name="action_next">Continuar</string>
+    <string name="action_back">Voltar</string>
+    <string name="action_send_whatsapp">Finalizar Pedido / Enviar pelo WhatsApp</string>
+    <string name="action_share_with_photo">Enviar Foto + Resumo</string>
+    <string name="action_copy_summary">Copiar mensagem</string>
+    <string name="action_new_quote">Novo orçamento</string>
+    <string name="action_calculate_route">Calcular rota automaticamente</string>
+    <string name="action_calculating_route">Calculando distância...</string>
+    <string name="action_pick_gallery">Galeria</string>
+    <string name="action_take_photo">Câmera</string>
+    <string name="action_remove_photo">Remover foto</string>
+    <string name="action_save_settings">Salvar configurações</string>
+    <string name="action_restore_defaults">Restaurar padrão</string>
+
+    <string name="step_cargo">Carga</string>
+    <string name="step_route">Rota</string>
+    <string name="step_helper">Ajuda</string>
+    <string name="step_summary">Resumo</string>
+
+    <string name="cd_brand_logo">Logotipo da Jaebenezer</string>
+    <string name="cd_hero_banner">Caminhão de fretes da Jaebenezer na rodovia</string>
+    <string name="cd_cargo_preview">Pré-visualização da foto da carga</string>
+    <string name="cd_cargo_illustration">Ilustração de móveis e caixas para transporte</string>
+    <string name="cd_settings">Abrir configurações de tarifa e endereço base</string>
+</resources>

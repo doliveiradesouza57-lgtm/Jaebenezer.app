@@ -1,0 +1,6 @@
+{
+  "name": "Jaebenezer",
+  "description": "Solicitação rápida de orçamento de fretes e cargas com cálculo automático de quilometragem e envio pelo WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
