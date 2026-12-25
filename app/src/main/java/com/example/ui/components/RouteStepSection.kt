@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AltRoute
 import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.HomeWork
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
@@ -33,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,7 +61,6 @@ fun RouteStepSection(
   onKmBaseToPickupChange: (String) -> Unit,
   onKmPickupToDeliveryChange: (String) -> Unit,
   onCalculateRoute: () -> Unit,
-  onEditBaseAddress: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   Column(
@@ -115,18 +112,6 @@ fun RouteStepSection(
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurface,
             )
-          }
-          TextButton(
-            onClick = onEditBaseAddress,
-            modifier = Modifier.testTag("edit_base_address_button"),
-          ) {
-            Icon(
-              imageVector = Icons.Filled.Edit,
-              contentDescription = null,
-              modifier = Modifier.size(15.dp),
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text("Editar")
           }
         }
       }

@@ -21,9 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,7 +52,6 @@ import com.example.ui.theme.NavyPrimary
 fun JaebenezerHeroHeader(
   pricePerKm: Double,
   driverHelperFee: Double,
-  onSettingsClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val previewPainter = if (LocalInspectionMode.current) {
@@ -137,21 +134,6 @@ fun JaebenezerHeroHeader(
                 color = AmberAccent,
               )
             }
-          }
-
-          IconButton(
-            onClick = onSettingsClick,
-            modifier = Modifier
-              .clip(CircleShape)
-              .background(Color.White.copy(alpha = 0.14f))
-              .testTag("open_settings_button"),
-          ) {
-            Icon(
-              imageVector = Icons.Outlined.Settings,
-              contentDescription = stringResource(R.string.cd_settings),
-              tint = Color.White,
-              modifier = Modifier.size(22.dp),
-            )
           }
         }
 

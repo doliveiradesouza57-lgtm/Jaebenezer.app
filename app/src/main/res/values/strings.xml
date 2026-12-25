@@ -3,7 +3,6 @@
     <string name="brand_tagline">Fretes &amp; Cargas</string>
     <string name="hero_title">Seu frete calculado em segundos</string>
     <string name="hero_subtitle">Rápido, transparente e direto no WhatsApp da Jaebenezer.</string>
-    <string name="action_settings">Configurações da empresa</string>
     <string name="action_next">Continuar</string>
     <string name="action_back">Voltar</string>
     <string name="action_send_whatsapp">Finalizar Pedido / Enviar pelo WhatsApp</string>
@@ -17,8 +16,6 @@
     <string name="action_pick_more_gallery">Mais fotos</string>
     <string name="action_take_photo">Câmera</string>
     <string name="action_remove_photo">Remover foto</string>
-    <string name="action_save_settings">Salvar configurações</string>
-    <string name="action_restore_defaults">Restaurar padrão</string>
 
     <string name="step_cargo">Carga</string>
     <string name="step_route">Rota</string>
@@ -29,5 +26,4 @@
     <string name="cd_hero_banner">Caminhão de fretes da Jaebenezer na rodovia</string>
     <string name="cd_cargo_preview">Pré-visualização da foto da carga</string>
     <string name="cd_cargo_illustration">Ilustração de móveis e caixas para transporte</string>
-    <string name="cd_settings">Abrir configurações de tarifa e endereço base</string>
 </resources>

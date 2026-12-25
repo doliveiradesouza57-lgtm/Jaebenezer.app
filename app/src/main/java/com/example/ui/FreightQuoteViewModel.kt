@@ -3,8 +3,6 @@ package com.example.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.data.CompanySettings
-import com.example.data.CompanySettingsRepository
 import com.example.data.RouteCalculationResult
 import com.example.data.RouteDistanceCalculator
 import com.example.domain.DistanceSource
@@ -20,22 +18,10 @@ import kotlinx.coroutines.launch
 
 class FreightQuoteViewModel(application: Application) : AndroidViewModel(application) {
 
-  private val settingsRepository = CompanySettingsRepository(application.applicationContext)
   private val routeCalculator = RouteDistanceCalculator(application.applicationContext)
 
   private val _uiState = MutableStateFlow(FreightQuoteState())
   val uiState: StateFlow<FreightQuoteState> = _uiState.asStateFlow()
-
-  private val _isSettingsOpen = MutableStateFlow(false)
-  val isSettingsOpen: StateFlow<Boolean> = _isSettingsOpen.asStateFlow()
-
-  init {
-    viewModelScope.launch {
-      settingsRepository.settingsFlow.collect { savedSettings ->
-        _uiState.update { it.copy(settings = savedSettings) }
-      }
-    }
-  }
 
   fun goToStep(step: QuoteStep) {
     _uiState.update { it.copy(currentStep = step, validationMessage = null) }
@@ -217,27 +203,6 @@ class FreightQuoteViewModel(application: Application) : AndroidViewModel(applica
           }
         }
       }
-    }
-  }
-
-  fun openSettings() {
-    _isSettingsOpen.value = true
-  }
-
-  fun closeSettings() {
-    _isSettingsOpen.value = false
-  }
-
-  fun saveSettings(settings: CompanySettings) {
-    viewModelScope.launch {
-      settingsRepository.saveSettings(settings)
-      _isSettingsOpen.value = false
-    }
-  }
-
-  fun restoreDefaultSettings() {
-    viewModelScope.launch {
-      settingsRepository.restoreDefaults()
     }
   }
 

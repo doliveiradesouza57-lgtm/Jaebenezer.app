@@ -60,7 +60,6 @@ import com.example.ui.components.JaebenezerHeroHeader
 import com.example.ui.components.OrderSummaryCard
 import com.example.ui.components.QuoteStepIndicator
 import com.example.ui.components.RouteStepSection
-import com.example.ui.components.SettingsBottomSheet
 import com.example.ui.theme.AmberAccent
 import com.example.ui.theme.NavyDeep
 
@@ -69,7 +68,6 @@ fun JaebenezerScreen(
   viewModel: FreightQuoteViewModel,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
-  val isSettingsOpen by viewModel.isSettingsOpen.collectAsStateWithLifecycle()
   val formattedMessage = viewModel.buildWhatsAppMessage()
 
   // Intercept hardware Back on steps 2..4 to navigate smoothly to previous step
@@ -121,7 +119,6 @@ fun JaebenezerScreen(
             JaebenezerHeroHeader(
               pricePerKm = state.settings.pricePerKm,
               driverHelperFee = state.settings.driverHelperFee,
-              onSettingsClick = viewModel::openSettings,
             )
 
             QuoteStepIndicator(
@@ -175,7 +172,6 @@ fun JaebenezerScreen(
             JaebenezerHeroHeader(
               pricePerKm = state.settings.pricePerKm,
               driverHelperFee = state.settings.driverHelperFee,
-              onSettingsClick = viewModel::openSettings,
             )
 
             QuoteStepIndicator(
@@ -221,15 +217,6 @@ fun JaebenezerScreen(
       }
     }
   }
-
-  if (isSettingsOpen) {
-    SettingsBottomSheet(
-      currentSettings = state.settings,
-      onDismiss = viewModel::closeSettings,
-      onSave = viewModel::saveSettings,
-      onRestoreDefaults = viewModel::restoreDefaultSettings,
-    )
-  }
 }
 
 @Composable
@@ -263,7 +250,6 @@ private fun StepContentHost(
         onKmBaseToPickupChange = viewModel::updateKmBaseToPickup,
         onKmPickupToDeliveryChange = viewModel::updateKmPickupToDelivery,
         onCalculateRoute = viewModel::calculateRouteAutomatically,
-        onEditBaseAddress = viewModel::openSettings,
       )
       QuoteStep.HELPER -> HelperStepSection(
         state = state,

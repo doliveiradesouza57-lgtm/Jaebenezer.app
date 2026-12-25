@@ -11,8 +11,8 @@ object JaebenezerDefaults {
   /** Nome da empresa exibido nos resumos e mensagens */
   const val COMPANY_NAME = "Jaebenezer Fretes e Cargas"
 
-  /** Endereço Base padrão da Jaebenezer (editável também dentro do app) */
-  const val DEFAULT_BASE_ADDRESS = "Av. Paulista, 1000 - Bela Vista, São Paulo - SP"
+  /** Endereço Base padrão da Jaebenezer (alterável apenas aqui no código) */
+  const val DEFAULT_BASE_ADDRESS = "Rua Amizade, Jardim Ideal, Belford Roxo - RJ, CEP: 26195-230"
 
   /** Valor cobrado por quilômetro rodado (R$/km) */
   const val DEFAULT_PRICE_PER_KM = 3.50
@@ -25,9 +25,9 @@ object JaebenezerDefaults {
 
   /**
    * Número de WhatsApp da Jaebenezer no formato internacional (somente dígitos):
-   * Código do País (55) + DDD + Número. Ex: 5511999999999
+   * Código do País (55) + DDD (21) + Número (989715144)
    */
-  const val DEFAULT_WHATSAPP_NUMBER = "5511999999999"
+  const val DEFAULT_WHATSAPP_NUMBER = "5521989715144"
 
   /**
    * Fator multiplicador para aproximar a distância rodoviária urbana a partir
