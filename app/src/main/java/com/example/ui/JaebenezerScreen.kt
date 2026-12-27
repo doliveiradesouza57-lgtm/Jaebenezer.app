@@ -85,6 +85,7 @@ fun JaebenezerScreen(
   viewModel: FreightQuoteViewModel,
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val autocompleteState by viewModel.autocompleteState.collectAsStateWithLifecycle()
   val formattedMessage = viewModel.buildWhatsAppMessage()
   var showBreakdownSheet by remember { mutableStateOf(false) }
 
@@ -179,6 +180,7 @@ fun JaebenezerScreen(
                 BookingTab.ORDER -> {
                   LalamoveOrderContent(
                     state = state,
+                    autocompleteState = autocompleteState,
                     viewModel = viewModel,
                   )
                 }
@@ -199,6 +201,7 @@ fun JaebenezerScreen(
                 BookingTab.SUMMARY -> {
                   LalamoveOrderContent(
                     state = state,
+                    autocompleteState = autocompleteState,
                     viewModel = viewModel,
                   )
                 }
@@ -242,6 +245,7 @@ fun JaebenezerScreen(
                 BookingTab.ORDER -> {
                   LalamoveOrderContent(
                     state = state,
+                    autocompleteState = autocompleteState,
                     viewModel = viewModel,
                     validationMessage = state.validationMessage,
                   )
@@ -361,6 +365,7 @@ fun JaebenezerScreen(
 @Composable
 private fun LalamoveOrderContent(
   state: FreightQuoteState,
+  autocompleteState: AddressAutocompleteState,
   viewModel: FreightQuoteViewModel,
   validationMessage: String? = null,
 ) {
@@ -396,6 +401,9 @@ private fun LalamoveOrderContent(
         onKmPickupToDeliveryChange = viewModel::updateKmPickupToDelivery,
         onSetImmediate = viewModel::setImmediateSchedule,
         onSetScheduled = viewModel::setScheduledDateTime,
+        autocompleteState = autocompleteState,
+        onSuggestionSelected = viewModel::onSuggestionSelected,
+        onDismissSuggestions = viewModel::dismissSuggestions,
       )
 
       LalamoveVehicleSection(

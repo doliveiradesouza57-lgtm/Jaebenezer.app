@@ -57,9 +57,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.AddressSuggestion
+import com.example.data.SuggestionSource
 import com.example.domain.DistanceSource
 import com.example.domain.FreightPricingCalculator
 import com.example.domain.FreightQuoteState
+import com.example.ui.AddressAutocompleteState
 import com.example.ui.FreightQuoteViewModel
 import com.example.ui.theme.LalaOrange
 import com.example.ui.theme.LalaOrangeSoft
@@ -81,6 +84,9 @@ fun LalamoveRouteCard(
   onKmPickupToDeliveryChange: (String) -> Unit,
   onSetImmediate: () -> Unit,
   onSetScheduled: (String, String) -> Unit,
+  autocompleteState: AddressAutocompleteState = AddressAutocompleteState(),
+  onSuggestionSelected: (AddressSuggestion) -> Unit = {},
+  onDismissSuggestions: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   var showKmEditor by remember { mutableStateOf(false) }
@@ -201,6 +207,20 @@ fun LalamoveRouteCard(
             )
           }
         }
+      }
+
+      // Live Address & CEP Autocomplete Suggestions Panel
+      val showSuggestionsPanel = autocompleteState.activeField != null &&
+        (autocompleteState.isLoading ||
+          autocompleteState.suggestions.isNotEmpty() ||
+          autocompleteState.notice != null)
+
+      AnimatedVisibility(visible = showSuggestionsPanel) {
+        AddressSuggestionsPanel(
+          state = autocompleteState,
+          onSelect = onSuggestionSelected,
+          onDismiss = onDismissSuggestions,
+        )
       }
 
       // "+ Adicionar parada" + "Calcular rota" action strip
@@ -696,4 +716,143 @@ private fun SchedulePickerDialog(
       }
     },
   )
+}
+
+@Composable
+private fun AddressSuggestionsPanel(
+  state: AddressAutocompleteState,
+  onSelect: (AddressSuggestion) -> Unit,
+  onDismiss: () -> Unit,
+) {
+  Surface(
+    shape = RoundedCornerShape(14.dp),
+    color = MaterialTheme.colorScheme.surface,
+    border = BorderStroke(1.dp, LalaOrange.copy(alpha = 0.35f)),
+    shadowElevation = 4.dp,
+    modifier = Modifier
+      .fillMaxWidth()
+      .testTag("address_suggestions_panel"),
+  ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .background(LalaOrangeSoft)
+          .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          if (state.isLoading) {
+            CircularProgressIndicator(
+              color = LalaOrange,
+              strokeWidth = 2.dp,
+              modifier = Modifier.size(14.dp),
+            )
+          } else {
+            Icon(
+              imageVector = Icons.Filled.LocationOn,
+              contentDescription = null,
+              tint = LalaOrange,
+              modifier = Modifier.size(15.dp),
+            )
+          }
+          Text(
+            text = when {
+              state.isLoading -> "Buscando endereços..."
+              state.isUsingGoogleMaps -> "Sugestões Google Maps"
+              state.suggestions.any { it.source == SuggestionSource.VIACEP } -> "Encontrado pelo CEP"
+              else -> "Sugestões de endereço"
+            },
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = LalaOrange,
+          )
+        }
+        IconButton(
+          onClick = onDismiss,
+          modifier = Modifier.testTag("dismiss_suggestions_button"),
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Close,
+            contentDescription = "Fechar sugestões",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+          )
+        }
+      }
+
+      if (!state.isLoading && state.suggestions.isNotEmpty()) {
+        state.suggestions.forEachIndexed { idx, suggestion ->
+          if (idx > 0) {
+            HorizontalDivider(
+              modifier = Modifier.padding(start = 44.dp, end = 12.dp),
+              color = MaterialTheme.colorScheme.outlineVariant,
+            )
+          }
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .clickable { onSelect(suggestion) }
+              .padding(horizontal = 12.dp, vertical = 10.dp)
+              .testTag("address_suggestion_item_$idx"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            Box(
+              modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                imageVector = Icons.Filled.LocationOn,
+                contentDescription = null,
+                tint = LalaOrange,
+                modifier = Modifier.size(16.dp),
+              )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = suggestion.primaryText,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+              if (suggestion.secondaryText.isNotBlank()) {
+                Text(
+                  text = suggestion.secondaryText,
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis,
+                )
+              }
+            }
+          }
+        }
+      } else if (!state.isLoading && state.suggestions.isEmpty() && state.notice == null) {
+        Text(
+          text = "Nenhum endereço encontrado. Digite rua, número ou CEP.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.padding(12.dp),
+        )
+      }
+
+      state.notice?.let { note ->
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Text(
+          text = note,
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+      }
+    }
+  }
 }
