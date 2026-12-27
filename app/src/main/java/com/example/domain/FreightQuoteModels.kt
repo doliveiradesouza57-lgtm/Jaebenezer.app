@@ -5,11 +5,38 @@ import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToLong
 
+enum class BookingTab(val index: Int, val label: String) {
+  ORDER(0, "Pedir"),
+  DETAILS(1, "Carga"),
+  SUMMARY(2, "Resumo"),
+}
+
 enum class QuoteStep(val index: Int, val label: String) {
   CARGO(0, "Carga"),
   ROUTE(1, "Rota"),
   HELPER(2, "Ajuda"),
   SUMMARY(3, "Resumo"),
+}
+
+enum class VehicleOption(
+  val title: String,
+  val subtitle: String,
+  val dimensions: String,
+  val maxWeight: String,
+  val isBaseRate: Boolean,
+) {
+  PICKUP(
+    title = "Pick-up",
+    subtitle = "Caçamba aberta • Fretes e cargas",
+    dimensions = "2,2 × 1,5 × 0,5 m",
+    maxWeight = "Até 750 kg",
+    isBaseRate = true,
+  ),
+}
+
+enum class PaymentMethod(val label: String, val subtitle: String) {
+  PIX("Pix", "Pagamento rápido na retirada ou entrega"),
+  DINHEIRO("Dinheiro", "Acerto direto com o motorista"),
 }
 
 enum class DistanceSource(val label: String) {
@@ -31,28 +58,37 @@ data class PriceBreakdown(
 )
 
 data class FreightQuoteState(
-  val currentStep: QuoteStep = QuoteStep.CARGO,
-  // 1. Dados da Carga
+  val currentTab: BookingTab = BookingTab.ORDER,
+  val currentStep: QuoteStep = QuoteStep.ROUTE,
+  // 1. Rota, Paradas e Agendamento (estilo Lalamove)
+  val pickupAddress: String = "",
+  val additionalStops: List<String> = emptyList(),
+  val deliveryAddress: String = "",
+  val isScheduled: Boolean = false,
+  val scheduledDateLabel: String = "",
+  val scheduledTimeLabel: String = "",
+  // 2. Veículo e Pagamento
+  val selectedVehicle: VehicleOption = VehicleOption.PICKUP,
+  val paymentMethod: PaymentMethod = PaymentMethod.PIX,
+  // 3. Dados da Carga e Fotos
   val cargoDescription: String = "",
   val cargoPhotoUris: List<String> = emptyList(),
   val selectedHandlingTags: Set<String> = emptySet(),
   val handlingNotes: String = "",
-  // 2. Origem, Destino e Recebimento
-  val pickupAddress: String = "",
-  val deliveryAddress: String = "",
+  // 4. Recebedor e Observações
   val recipientName: String = "",
   val recipientPhone: String = "",
   val clientNotes: String = "",
-  // 3. Serviço Adicional
+  // 5. Serviço Adicional
   val needsDriverHelper: Boolean = false,
-  // 4. Quilometragem
+  // 6. Quilometragem
   val kmBaseToPickupInput: String = "",
   val kmPickupToDeliveryInput: String = "",
   val distanceSource: DistanceSource = DistanceSource.NONE,
   val isCalculatingDistance: Boolean = false,
   val distanceStatusMessage: String? = null,
   val distanceError: String? = null,
-  // Validação e feedback
+  // Validação e configurações somente-leitura
   val validationMessage: String? = null,
   val settings: CompanySettings = CompanySettings(),
 ) {
@@ -82,17 +118,27 @@ data class FreightQuoteState(
       return parts.joinToString(" • ")
     }
 
+  val nonBlankStops: List<String>
+    get() = additionalStops.map { it.trim() }.filter { it.isNotEmpty() }
+
   val isCargoValid: Boolean
     get() = cargoDescription.isNotBlank()
 
   val isRouteValid: Boolean
-    get() = pickupAddress.isNotBlank() &&
-      deliveryAddress.isNotBlank() &&
-      recipientName.isNotBlank() &&
-      recipientPhone.filter { it.isDigit() }.length >= 8
+    get() = pickupAddress.isNotBlank() && deliveryAddress.isNotBlank()
+
+  val isRecipientValid: Boolean
+    get() = recipientName.isNotBlank() && recipientPhone.filter { it.isDigit() }.length >= 8
 
   val isDistanceEntered: Boolean
     get() = kmBaseToPickup > 0.0 || kmPickupToDelivery > 0.0
+
+  val scheduleSummary: String
+    get() = if (isScheduled && (scheduledDateLabel.isNotBlank() || scheduledTimeLabel.isNotBlank())) {
+      listOf(scheduledDateLabel, scheduledTimeLabel).filter { it.isNotBlank() }.joinToString(" às ")
+    } else {
+      "Imediato (Agora)"
+    }
 }
 
 object FreightPricingCalculator {

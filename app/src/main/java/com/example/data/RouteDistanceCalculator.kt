@@ -28,10 +28,8 @@ sealed interface RouteCalculationResult {
 }
 
 /**
- * Calcula distâncias reais aproximadas entre Base → Retirada e Retirada → Entrega
+ * Calcula distâncias reais aproximadas entre Base → Retirada → Paradas → Entrega
  * utilizando o Geocoder nativo do Android + fórmula de Haversine com fator viário urbano.
- * Caso o serviço de geocodificação não esteja disponível offline, retorna erro claro
- * para o usuário ajustar manualmente os quilômetros.
  */
 class RouteDistanceCalculator(private val context: Context) {
 
@@ -39,16 +37,17 @@ class RouteDistanceCalculator(private val context: Context) {
     baseAddress: String,
     pickupAddress: String,
     deliveryAddress: String,
+    additionalStops: List<String> = emptyList(),
   ): RouteCalculationResult = withContext(Dispatchers.IO) {
     if (baseAddress.isBlank() || pickupAddress.isBlank() || deliveryAddress.isBlank()) {
       return@withContext RouteCalculationResult.Error(
-        "Preencha os endereços de base, retirada e entrega para calcular a rota."
+        "Preencha os endereços de retirada e entrega para calcular a rota."
       )
     }
 
     if (!Geocoder.isPresent()) {
       return@withContext RouteCalculationResult.Error(
-        "Serviço de localização de endereços indisponível neste aparelho. Informe os KM manualmente abaixo."
+        "Serviço de localização indisponível neste aparelho. Informe os KM manualmente."
       )
     }
 
@@ -56,21 +55,37 @@ class RouteDistanceCalculator(private val context: Context) {
 
     val basePoint = geocodeAddress(geocoder, baseAddress)
       ?: return@withContext RouteCalculationResult.Error(
-        "Não foi possível localizar o Endereço Base. Confira o texto ou digite os KM manualmente."
+        "Não foi possível localizar a base da Jaebenezer. Digite os KM manualmente."
       )
 
     val pickupPoint = geocodeAddress(geocoder, pickupAddress)
       ?: return@withContext RouteCalculationResult.Error(
-        "Não foi possível localizar o endereço de Retirada. Inclua rua, número e cidade ou informe os KM."
+        "Não foi possível localizar o endereço de retirada. Inclua rua, número e cidade."
       )
+
+    val stopPoints = mutableListOf<LatLngPoint>()
+    additionalStops.map { it.trim() }.filter { it.isNotEmpty() }.forEachIndexed { idx, stop ->
+      val point = geocodeAddress(geocoder, stop)
+        ?: return@withContext RouteCalculationResult.Error(
+          "Não foi possível localizar a Parada ${idx + 1}. Confira o endereço ou informe os KM."
+        )
+      stopPoints.add(point)
+    }
 
     val deliveryPoint = geocodeAddress(geocoder, deliveryAddress)
       ?: return@withContext RouteCalculationResult.Error(
-        "Não foi possível localizar o endereço de Entrega. Inclua rua, número e cidade ou informe os KM."
+        "Não foi possível localizar o endereço de entrega. Inclua rua, número e cidade."
       )
 
     val leg1 = estimateRoadDistanceKm(basePoint, pickupPoint)
-    val leg2 = estimateRoadDistanceKm(pickupPoint, deliveryPoint)
+
+    // Sum pickup -> stop1 -> ... -> stopN -> delivery
+    val routeChain = listOf(pickupPoint) + stopPoints + listOf(deliveryPoint)
+    var leg2Raw = 0.0
+    for (i in 0 until routeChain.lastIndex) {
+      leg2Raw += estimateRoadDistanceKm(routeChain[i], routeChain[i + 1])
+    }
+    val leg2 = ((leg2Raw * 10.0).toInt()) / 10.0
 
     RouteCalculationResult.Success(
       kmBaseToPickup = leg1,
